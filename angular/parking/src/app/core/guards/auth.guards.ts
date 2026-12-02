@@ -18,6 +18,9 @@ export const ROLE_HOME: Record<UserRole, string> = {
   user: '/inicio',
   admin: '/admin/resumen',
   security: '/seguridad/resumen',
+  // Cuenta en revisión: solo ve el aviso de espera (ADR-026).
+  pending: '/en-revision',
+  superadmin: '/super-admin/usuarios',
 };
 
 /**

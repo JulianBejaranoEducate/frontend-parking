@@ -60,3 +60,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Guías locales de trabajo: no se suben al repositorio
+/guia-actualizacion-ramas.md

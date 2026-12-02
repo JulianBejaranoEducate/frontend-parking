@@ -1,0 +1,68 @@
+<main class="login">
+  <div class="login__backdrop" aria-hidden="true">
+    <span class="backdrop__glow backdrop__glow--primary"></span>
+    <span class="backdrop__glow backdrop__glow--secondary"></span>
+  </div>
+
+  <section class="panel" aria-labelledby="pending-title">
+    <span class="panel__stripe" aria-hidden="true"></span>
+
+    <header class="panel__head">
+      <!-- Reloj de arena: estado de espera, siempre con texto al lado. -->
+      <svg class="pending__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4zm2 2v3.2l4 4 4-4V4zm4 8.8-4 4V20h8v-3.2z"
+          fill="currentColor"
+        />
+      </svg>
+      <h1 class="panel__title pending__title" id="pending-title">Tu cuenta está en revisión</h1>
+      <span class="panel__rule" aria-hidden="true"></span>
+    </header>
+
+    <div class="pending__body">
+      @if (user(); as account) {
+        <p>
+          Hola, <strong>{{ account.displayName }}</strong>. Ya quedaste registrado con
+          <span class="pending__email">{{ account.email }}</span>.
+        </p>
+      }
+      <p>
+        El administrador del sistema debe asignarte un rol: usuario institucional, seguridad o administración.
+        Cuando lo haga, pulsa «Comprobar de nuevo» para entrar.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="loading()"
+        [attr.aria-busy]="loading()"
+        (click)="checkAgain()"
+      >
+        @if (loading()) {
+          <span class="btn__spinner" aria-hidden="true"></span>
+          <span>Comprobando…</span>
+        } @else {
+          <span>Comprobar de nuevo</span>
+        }
+      </button>
+      <button type="button" class="btn btn--secondary" [disabled]="loading()" (click)="logout()">
+        <span>Cerrar sesión</span>
+      </button>
+    </div>
+
+    <p class="pending__notice" role="status" aria-live="polite">{{ notice() }}</p>
+
+    @if (error(); as message) {
+      <div class="alert" role="alert">
+        <span>{{ message }}</span>
+        <button type="button" class="alert__close" aria-label="Cerrar aviso" (click)="dismissError()">&times;</button>
+      </div>
+    }
+
+    <footer class="panel__foot">
+      <p>Uso exclusivo de la comunidad {{ brand.organizationName }}.</p>
+    </footer>
+  </section>
+</main>

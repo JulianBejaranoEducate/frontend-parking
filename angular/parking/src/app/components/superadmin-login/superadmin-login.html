@@ -1,0 +1,79 @@
+<main class="login">
+  <div class="login__backdrop" aria-hidden="true">
+    <span class="backdrop__glow backdrop__glow--primary"></span>
+    <span class="backdrop__glow backdrop__glow--secondary"></span>
+  </div>
+
+  <section class="panel" aria-labelledby="superadmin-title">
+    <span class="panel__stripe" aria-hidden="true"></span>
+
+    <header class="panel__head">
+      <h1 class="panel__title" id="superadmin-title">{{ brand.productName }}</h1>
+      <p class="sa__context">Superadministración</p>
+      <span class="panel__rule" aria-hidden="true"></span>
+    </header>
+
+    <form class="sa__form" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label class="field__label" for="sa-email">Correo</label>
+        <input
+          class="field__control"
+          [class.field__control--invalid]="showError('email')"
+          id="sa-email"
+          type="email"
+          autocomplete="username"
+          spellcheck="false"
+          formControlName="email"
+          [attr.aria-invalid]="showError('email')"
+          [attr.aria-describedby]="showError('email') ? 'sa-email-error' : null"
+        />
+        @if (showError('email')) {
+          <p class="field__error" id="sa-email-error">Escribe un correo válido.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="sa-password">Contraseña</label>
+        <input
+          class="field__control"
+          [class.field__control--invalid]="showError('password')"
+          id="sa-password"
+          type="password"
+          autocomplete="current-password"
+          formControlName="password"
+          [attr.aria-invalid]="showError('password')"
+          [attr.aria-describedby]="showError('password') ? 'sa-password-error' : null"
+        />
+        @if (showError('password')) {
+          <p class="field__error" id="sa-password-error">Escribe tu contraseña.</p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn--primary" [disabled]="loading()" [attr.aria-busy]="loading()">
+        @if (loading()) {
+          <span class="btn__spinner" aria-hidden="true"></span>
+          <span>Entrando…</span>
+        } @else {
+          <span>Entrar</span>
+        }
+      </button>
+
+      <button type="button" class="sa__link" [disabled]="loading()" (click)="forgotPassword()">
+        ¿Olvidaste tu contraseña?
+      </button>
+    </form>
+
+    <p class="sa__notice" role="status" aria-live="polite">{{ notice() }}</p>
+
+    @if (error(); as message) {
+      <div class="alert" role="alert">
+        <span>{{ message }}</span>
+        <button type="button" class="alert__close" aria-label="Cerrar aviso" (click)="dismissError()">&times;</button>
+      </div>
+    }
+
+    <footer class="panel__foot">
+      <p><a class="sa__back" routerLink="/login">Volver al acceso de la comunidad</a></p>
+    </footer>
+  </section>
+</main>

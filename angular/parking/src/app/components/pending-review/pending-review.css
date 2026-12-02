@@ -1,0 +1,38 @@
+/* Lo común (panel, botones, aviso) viene de login.css. */
+
+.pending__icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--brand-warning);
+}
+
+.pending__title {
+  font-size: 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pending__body {
+  display: grid;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--brand-text-muted);
+  text-align: center;
+}
+
+.pending__body p {
+  margin: 0;
+}
+
+.pending__email {
+  overflow-wrap: anywhere;
+}
+
+.pending__notice {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--brand-warning);
+  text-align: center;
+}

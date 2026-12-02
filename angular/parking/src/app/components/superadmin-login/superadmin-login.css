@@ -1,0 +1,57 @@
+/* Lo común (panel, botones, aviso) viene de login.css; los campos, de styles.css. */
+
+.sa__context {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--brand-text-muted);
+  text-transform: uppercase;
+}
+
+/* El panel del login centra su texto; en un formulario las etiquetas se leen mejor a la izquierda. */
+.sa__form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  text-align: left;
+}
+
+.sa__form .btn {
+  margin-top: 0.25rem;
+}
+
+.sa__link,
+.sa__back {
+  justify-self: center;
+  padding: 0.25rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 0.375rem;
+}
+
+.sa__link:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sa__link:focus-visible,
+.sa__back:focus-visible {
+  outline: 3px solid var(--brand-primary-ring);
+  outline-offset: 2px;
+}
+
+.sa__notice {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--brand-success);
+  text-align: center;
+}

@@ -35,12 +35,31 @@ export const TEST_ACCOUNTS: Record<UserRole, AuthUser> = {
     affiliation: 'seguridad',
     program: null,
   },
+  pending: {
+    uid: 'test-pending',
+    displayName: 'Cuenta Nueva de Prueba',
+    email: 'nueva.prueba@uniempresarial.edu.co',
+    photoUrl: null,
+    role: 'pending',
+    affiliation: null,
+    program: null,
+  },
+  superadmin: {
+    uid: 'test-superadmin',
+    displayName: 'Superadministración de Prueba',
+    email: 'superadmin.prueba@uniempresarial.edu.co',
+    photoUrl: null,
+    role: 'superadmin',
+    affiliation: null,
+    program: null,
+  },
 };
 
 /** Firebase de mentira: arranca sin sesión y nunca sale a la red. */
 const firebaseWithoutSession: FirebaseAuthGateway = {
   signInWithMicrosoft: async () => null,
   signInWithEmail: async () => null,
+  sendPasswordResetEmail: async () => {},
   resolvePendingRedirect: async () => null,
   signOut: async () => {},
   currentUser: async () => null,

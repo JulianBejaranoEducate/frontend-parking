@@ -22,6 +22,25 @@ export const routes: Routes = [
     loadComponent: () => import('./components/visitor/visitor').then((m) => m.Visitor),
   },
   {
+    // Acceso del superadmin con correo y contraseña; sin enlace desde /login (ADR-026).
+    // Va antes del grupo `super-admin` porque se abre sin sesión.
+    path: 'super-admin/acceso',
+    title: 'Uni-parking | Superadministración',
+    loadComponent: () => import('./components/superadmin-login/superadmin-login').then((m) => m.SuperadminLogin),
+  },
+  {
+    path: 'super-admin',
+    canMatch: [roleGuard('superadmin')],
+    loadChildren: () => import('./components/superadmin-dashboard/superadmin.routes'),
+  },
+  {
+    // Cuenta nueva: solo ve este aviso hasta que el superadmin le asigne un rol (ADR-026).
+    path: 'en-revision',
+    canMatch: [roleGuard('pending')],
+    title: 'Uni-parking | Cuenta en revisión',
+    loadComponent: () => import('./components/pending-review/pending-review').then((m) => m.PendingReview),
+  },
+  {
     path: 'admin',
     canMatch: [roleGuard('admin')],
     loadChildren: () => import('./components/admin-dashboard/admin.routes'),

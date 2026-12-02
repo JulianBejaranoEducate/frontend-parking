@@ -30,9 +30,13 @@ const wrapUser = (pluginUser: any): User | null => {
   } as User;
 };
 
+/** Lo único que la app usa de Firebase Auth; las pruebas lo reemplazan por uno sin red. */
 export interface FirebaseAuthGateway {
   signInWithMicrosoft(): Promise<User | null>;
+  /** Correo y contraseña: cuentas demo (ADR-025) y superadmin (ADR-026). */
   signInWithEmail(email: string, password: string): Promise<User | null>;
+  /** Envía el enlace de Firebase para restablecer la contraseña (ADR-026). */
+  sendPasswordResetEmail(email: string): Promise<void>;
   resolvePendingRedirect(): Promise<User | null>;
   signOut(): Promise<void>;
   currentUser(): Promise<User | null>;
@@ -40,9 +44,12 @@ export interface FirebaseAuthGateway {
 }
 
 const firebaseAuthGateway: FirebaseAuthGateway = {
-    async signInWithEmail(email: string, password: string) {
+  async signInWithEmail(email: string, password: string) {
     const result = await FirebaseAuthentication.signInWithEmailAndPassword({ email, password });
     return wrapUser(result.user);
+  },
+  async sendPasswordResetEmail(email: string) {
+    await FirebaseAuthentication.sendPasswordResetEmail({ email });
   },
   async signInWithMicrosoft() {
     const result = await FirebaseAuthentication.signInWithMicrosoft({

@@ -8,8 +8,11 @@ import { FIREBASE_AUTH } from './firebase-auth';
  * Roles del frontend. El rol decide qué grupo de rutas existe para la persona
  * (ADR-010): cada rol ve solo su propio dashboard. Los visitantes no tienen
  * cuenta: su formulario es público.
+ *
+ * - `pending`: cuenta nueva en revisión; solo ve el aviso de espera (ADR-026).
+ * - `superadmin`: el único que asigna roles, desde `/super-admin` (ADR-026).
  */
-export type UserRole = 'admin' | 'user' | 'security';
+export type UserRole = 'admin' | 'user' | 'security' | 'pending' | 'superadmin';
 
 /**
  * Vínculo de la persona con la universidad, si el token lo trae en sus claims.
@@ -49,15 +52,27 @@ const ERROR_MESSAGES: Record<string, string> = {
   'auth/invalid-credential': 'Correo o contraseña incorrectos.',
   'auth/wrong-password': 'Correo o contraseña incorrectos.',
   'auth/user-not-found': 'Correo o contraseña incorrectos.',
+  'auth/invalid-email': 'Ese correo no tiene un formato válido.',
+  'auth/missing-email': 'Escribe tu correo.',
+  'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
   'auth/invalid-domain': `Debes ingresar con tu correo institucional @${BRAND.emailDomain}.`,
 };
 
 /**
- * Rol del claim `rolId` que asigna el backend: 1 userEstandar, 2 vigilante,
- * 3 administrador y 4 superadmin. Sin claim reconocible, la persona entra con
- * los permisos básicos; el backend decide de todas formas qué puede hacer.
+ * Rol del claim `rolId` que asigna el backend: 0 pendiente, 1 userEstandar,
+ * 2 vigilante, 3 administrador y 4 superadmin.
+ *
+ * Sin claim reconocible la cuenta cuenta como **pendiente** (antes entraba como
+ * usuario): lo seguro es no mostrar nada hasta saber su rol. El backend decide
+ * de todas formas qué puede hacer cada token.
  */
-const ROLE_BY_ID: Record<number, UserRole> = { 1: 'user', 2: 'security', 3: 'admin', 4: 'admin' };
+export const ROLE_BY_ID: Readonly<Record<number, UserRole>> = {
+  0: 'pending',
+  1: 'user',
+  2: 'security',
+  3: 'admin',
+  4: 'superadmin',
+};
 
 /** Si Firebase no responde en este tiempo, la app sigue sin sesión en vez de quedarse esperando. */
 const AUTH_READY_TIMEOUT_MS = 10_000;
@@ -178,6 +193,66 @@ export class AuthService {
     this._error.set(null);
   }
 
+  /**
+   * Vuelve a leer el rol desde Firebase, renovando el token. Lo usa «Comprobar de
+   * nuevo» de la pantalla de espera: cuando el superadmin asigna un rol, el token
+   * que ya tenía la persona todavía trae el anterior (ADR-026).
+   *
+   * @returns La cuenta con el rol actualizado, o null si ya no hay sesión o falló.
+   */
+  async refreshSession(): Promise<AuthUser | null> {
+    this._loading.set(true);
+    this._error.set(null);
+
+    try {
+      const account = await this.firebase.currentUser();
+      if (!account) {
+        this._user.set(null);
+        return null;
+      }
+
+      await account.getIdToken(true);
+      const user = await this.toAuthUser(account);
+      this.assertAllowedAccount(user);
+      this._user.set(user);
+      return user;
+    } catch (error) {
+      this._error.set(this.describe(error));
+      return null;
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
+  /**
+   * Pide a Firebase el correo para restablecer la contraseña (acceso del
+   * superadmin). Por seguridad la respuesta es la misma exista o no la cuenta:
+   * así nadie puede averiguar qué correos están registrados.
+   *
+   * @param email Correo de la cuenta.
+   * @returns true si se pudo pedir; false si falló (el motivo queda en `error()`).
+   */
+  async sendPasswordReset(email: string): Promise<boolean> {
+    this._loading.set(true);
+    this._error.set(null);
+
+    try {
+      await this.firebase.sendPasswordResetEmail(email.trim());
+      return true;
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      // Si la cuenta no existe se responde igual que si existiera (ver arriba).
+      if (code === 'auth/user-not-found') {
+        return true;
+      }
+
+      this._error.set(this.describe(error));
+      return false;
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
   private async openSession(account: User): Promise<AuthUser> {
     await this.syncWithBackend(account);
     const user = await this.toAuthUser(account);
@@ -294,7 +369,7 @@ export class AuthService {
       displayName: account.displayName ?? 'Usuario',
       email: account.email ?? '',
       photoUrl: account.photoURL,
-      role: ROLE_BY_ID[Number(claims['rolId'])] ?? 'user',
+      role: ROLE_BY_ID[Number(claims['rolId'])] ?? 'pending',
       affiliation: typeof affiliation === 'string' && affiliation in AFFILIATION_LABELS ? (affiliation as Affiliation) : null,
       program: typeof program === 'string' ? program : null,
     };

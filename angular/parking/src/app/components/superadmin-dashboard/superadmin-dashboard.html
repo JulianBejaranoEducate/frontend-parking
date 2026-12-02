@@ -1,0 +1,145 @@
+<main class="page">
+  <header class="page__head">
+    <h1 class="page__title">Usuarios</h1>
+    <p class="page__subtitle">
+      Asigna el rol de cada cuenta. Quien inicia sesión por primera vez queda en revisión hasta que lo hagas.
+    </p>
+  </header>
+
+  <section class="sa-tiles" aria-label="Indicadores">
+    <article class="tile">
+      <p class="tile__label">En revisión</p>
+      <p class="tile__value">{{ pendingCount() }}</p>
+      <p class="tile__note">Esperan que les asignes un rol.</p>
+    </article>
+    <article class="tile">
+      <p class="tile__label">Con rol asignado</p>
+      <p class="tile__value">{{ assignedCount() }}</p>
+      <p class="tile__note">De {{ users().length }} usuarios activos.</p>
+    </article>
+  </section>
+
+  <section class="card sa-toolbar" aria-label="Filtros">
+    <div class="sa-filters" role="group" aria-label="Mostrar">
+      @for (option of filters; track option.value) {
+        <button
+          type="button"
+          class="sa-filter"
+          [class.sa-filter--active]="filter() === option.value"
+          [attr.aria-pressed]="filter() === option.value"
+          (click)="setFilter(option.value)"
+        >
+          {{ option.label }}
+          @if (option.value === 'pending' && pendingCount()) {
+            <span class="sa-filter__count">{{ pendingCount() }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="field sa-search">
+      <label class="field__label" for="sa-query">Buscar</label>
+      <input
+        class="field__control"
+        id="sa-query"
+        type="search"
+        placeholder="Nombre o correo"
+        autocomplete="off"
+        [value]="query()"
+        (input)="setQuery($any($event.target).value)"
+      />
+    </div>
+  </section>
+
+  @if (error(); as message) {
+    <div class="sa-alert" role="alert">
+      <span>{{ message }}</span>
+      <button type="button" class="small-btn small-btn--ghost" (click)="reload()">Reintentar</button>
+    </div>
+  }
+
+  <p class="sa-notice" role="status" aria-live="polite">{{ notice() }}</p>
+
+  <section class="card card--list" aria-label="Lista de usuarios" [attr.aria-busy]="loading()">
+    @if (loading() && !users().length) {
+      <p class="empty">Cargando usuarios…</p>
+    } @else if (!visible().length) {
+      <p class="empty">
+        @if (query()) {
+          Ningún usuario coincide con «{{ query() }}».
+        } @else if (filter() === 'pending') {
+          No hay cuentas en revisión.
+        } @else {
+          No hay usuarios en este grupo.
+        }
+      </p>
+    } @else {
+      <ul class="sa-users">
+        @for (user of visible(); track user.id) {
+          <li class="sa-user" [class.sa-user--pending]="isPending(user)">
+            <div class="sa-user__info">
+              <p class="sa-user__name">
+                {{ user.name }}
+                <span [class]="chipClass(user)">{{ roleLabel(user.roleId) }}</span>
+              </p>
+              <p class="sa-user__meta">
+                {{ user.email }}
+                @if (registeredOn(user); as date) {
+                  · Registrado el {{ date }}
+                }
+              </p>
+            </div>
+
+            @if (isSuperadmin(user)) {
+              <p class="sa-user__locked">Este rol no se puede cambiar.</p>
+            } @else if (confirming()?.user?.id === user.id) {
+              <div class="sa-confirm" role="group" [attr.aria-label]="'Confirmar cambio de rol de ' + user.name">
+                <p class="sa-confirm__text">
+                  ¿Asignar <strong>{{ roleLabel(confirming()!.roleId) }}</strong> a {{ user.name }}?
+                </p>
+                <div class="sa-confirm__actions">
+                  <button
+                    type="button"
+                    class="small-btn small-btn--primary"
+                    [disabled]="busyId() === user.id"
+                    [attr.aria-busy]="busyId() === user.id"
+                    (click)="confirm()"
+                  >
+                    {{ busyId() === user.id ? 'Guardando…' : 'Confirmar' }}
+                  </button>
+                  <button type="button" class="small-btn small-btn--ghost" [disabled]="busyId() === user.id" (click)="cancel()">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="sa-assign">
+                <label class="sr-only" [for]="'role-' + user.id">Rol para {{ user.name }}</label>
+                <select
+                  class="field__control sa-assign__select"
+                  [id]="'role-' + user.id"
+                  [value]="selectedRole(user)"
+                  (change)="selectRole(user, $any($event.target).value)"
+                >
+                  @for (roleId of assignableRoles; track roleId) {
+                    <option [value]="roleId" [selected]="roleId === selectedRole(user)" [title]="describeRole(roleId)">
+                      {{ roleLabel(roleId) }}
+                    </option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="small-btn small-btn--primary"
+                  [disabled]="!canAssign(user)"
+                  (click)="askToAssign(user)"
+                >
+                  Asignar
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

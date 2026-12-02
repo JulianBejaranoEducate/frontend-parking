@@ -30,9 +30,11 @@ export interface BackendUser {
   id: string;
   name: string;
   email: string;
-  /** 1 userEstandar · 2 vigilante · 3 administrador · 4 superadmin. */
+  /** 0 pendiente · 1 userEstandar · 2 vigilante · 3 administrador · 4 superadmin. */
   roleId: number;
   status_user: boolean;
+  /** Fecha de registro (ISO); null en usuarios guardados antes de que existiera. */
+  createdAt?: string | null;
   /** Solo viene en `GET /users/:id`. */
   vehicles?: BackendUserVehicle[];
 }
@@ -56,6 +58,30 @@ export class UsersApiService {
   /** Un usuario con sus vehículos: de aquí sale «Mis vehículos». */
   findById(id: string): Promise<BackendUser> {
     return firstValueFrom(this.http.get<BackendUser>(`${this.baseUrl}/${id}`));
+  }
+
+  /**
+   * Usuarios activos, del más reciente al más antiguo (`GET /users`). Panel del
+   * superadmin (ADR-026).
+   *
+   * @param roleId Si viene, solo los de ese rol; 0 trae las cuentas en revisión.
+   */
+  list(roleId?: number): Promise<BackendUser[]> {
+    const options = roleId === undefined ? {} : { params: { roleId } };
+    return firstValueFrom(this.http.get<BackendUser[]>(this.baseUrl, options));
+  }
+
+  /**
+   * Asigna un rol (`PATCH /users/:id/role`). El backend solo se lo permite al
+   * superadmin, y nunca el rol 4 (ADR-026).
+   *
+   * @param id uid del usuario.
+   * @param roleId Rol nuevo: 0, 1, 2 o 3.
+   * @returns El usuario con su rol nuevo.
+   * @throws HttpErrorResponse si el backend lo rechaza (400, 403 o 404).
+   */
+  changeRole(id: string, roleId: number): Promise<BackendUser> {
+    return firstValueFrom(this.http.patch<BackendUser>(`${this.baseUrl}/${id}/role`, { roleId }));
   }
 
   /** Usuarios dados de baja. */

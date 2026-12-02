@@ -1,13 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { BRAND } from '../../core/config/branding.config';
-import { DEMO_ACCOUNTS, DEMO_MODE, type DemoAccount } from '../../core/config/demo.config';
+import { DEMO_ACCESS, type DemoAccount } from '../../core/config/demo.config';
 import { homeFor } from '../../core/guards/auth.guards';
 import { AuthService, type AuthUser } from '../../core/services/auth/auth.service';
 
 /**
  * Pantalla de acceso: inicio de sesión institucional con Microsoft y entrada
- * al formulario de visitantes, que no necesita cuenta.
+ * al formulario de visitantes, que no necesita cuenta. Si el modo
+ * demostración está encendido en el equipo local, agrega un botón por cuenta
+ * demo (ADR-025).
  */
 @Component({
   imports: [],
@@ -21,8 +23,12 @@ export class Login {
 
   /** Todo el texto y la identidad visible salen de la marca activa. */
   protected readonly brand = BRAND;
-  protected readonly demoMode = DEMO_MODE;
-  protected readonly demoAccounts = DEMO_ACCOUNTS;
+  private readonly demo = inject(DEMO_ACCESS);
+
+  /** true si se muestran los accesos de demostración (ver `DEMO_ACCESS`). */
+  protected readonly demoMode = this.demo.enabled;
+  /** Cuentas de demostración, una por botón. */
+  protected readonly demoAccounts = this.demo.accounts;
   protected readonly loading = this.auth.loading;
   protected readonly error = this.auth.error;
   protected readonly currentYear = new Date().getFullYear();
@@ -47,6 +53,12 @@ export class Login {
 
     await this.enterDashboard(await this.auth.loginWithMicrosoft());
   }
+
+  /**
+   * Entra con una cuenta de demostración (correo y contraseña en Firebase).
+   *
+   * @param account Cuenta del botón pulsado.
+   */
   protected async signInAsDemo(account: DemoAccount): Promise<void> {
     if (this.loading()) {
       return;
@@ -54,6 +66,7 @@ export class Login {
 
     await this.enterDashboard(await this.auth.loginWithEmail(account.email, account.password));
   }
+
   /** Abre el formulario de visitantes, que no necesita sesión. */
   protected goToVisitors(): void {
     this.auth.clearError();
