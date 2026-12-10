@@ -1,7 +1,7 @@
 # Uni-parking · Planeación y registro de desarrollo
 
-> **Fase actual:** Fase 10 (superadministrador y aprobación de cuentas) **pendiente**, iniciada el 2026-12-01. Las cuentas nuevas quedarán «en revisión» hasta que el superadministrador, desde `/super-admin`, les asigne un rol (ADR-026). Este documento se recuperó el 2026-12-01: el commit `65d782a` lo había borrado (PEN-033).
-> **Ramas de trabajo:** `frontend-julian` y, en el backend, `backend-julian` · **Última actualización:** 2026-12-01
+> **Fase actual:** Fase 11 (contenedores y despliegue continuo) **pendiente**, iniciada el 2026-12-01: Docker Compose, imágenes en Docker Hub y GitHub Actions desde el repositorio nuevo `uniparking-deploy` (ADR-027). La Fase 10 (superadministrador y cuentas en revisión) quedó completada el 2026-12-01.
+> **Ramas de trabajo:** `frontend-julian` y, en el backend, `backend-julian` · **Despliegue:** repositorio `uniparking-deploy` · **Última actualización:** 2026-12-01
 > **Estado técnico:** compila con el aviso de tamaño (paquete inicial de 593 kB, límite de 500 kB; MEJ-001) · 186 pruebas pasando, sin depender de la red (2026-12-01)
 
 Este documento es la fuente única para saber en qué va el proyecto: qué está hecho, qué se decidió y por qué, qué falta y qué hay que corregir. Se actualiza en el mismo commit que el cambio que registra (ver [Cómo actualizar este documento](#cómo-actualizar-este-documento)).
@@ -67,7 +67,8 @@ Estados (ver [Estados](#estados)):
 | Accesibilidad y footer | — | Sin iniciar | — | 2026-09-26 | Los componentes vacíos se borraron el 2026-09-26; se crean de nuevo cuando se diseñen (PEN-008) |
 | Inicio de sesión real | — | Completado | Miguel · Julian | 2026-09-28 | Microsoft vía Firebase para todos los roles; cada petición al backend lleva el token (`auth.interceptor.ts`) y las rutas esperan a que Firebase restaure la sesión (PEN-013). Verificado en el navegador con una cuenta de vigilante: el panel de seguridad recibe 200 del backend |
 | Cuentas en revisión | `/en-revision` | Completado | Julian | 2026-12-01 | Aviso para quien entra por primera vez, con «Comprobar de nuevo» y «Cerrar sesión» (Fase 10.2) |
-| Dashboard de superadministrador | `/super-admin` | Pendiente | Julian | 2026-12-01 | Acceso propio con correo y contraseña en `/super-admin/acceso`; lista de usuarios con filtros, búsqueda y asignación de rol con confirmación (Fase 10, ADR-026). Con pruebas; falta la verificación de punta a punta con un superadmin real |
+| Dashboard de superadministrador | `/super-admin` | Completado | Julian | 2026-12-01 | Acceso propio con correo y contraseña en `/super-admin/acceso`; lista de usuarios con filtros, búsqueda y asignación de rol con confirmación (Fase 10, ADR-026). Verificado por Julian con un superadmin real |
+| Despliegue con Docker | — | Pendiente | Julian | 2026-12-05 | Repositorio `uniparking-deploy`: Compose con PostgreSQL, backend, frontend y proxy de salud; imágenes en Docker Hub y despliegue con GitHub Actions (Fase 11, ADR-027). Funciona: app en el puerto 8461 y `/health` en el 8462, construida desde `frontend-deploy` y `backend-deploy` (ADR-028). Falta subir los workflows simplificados (2026-12-09) |
 | Ionic / Capacitor | — | Pendiente | Julian | 2026-09-28 | Capacitor 8 para probar en Android (`capacitor.config.ts`). La carpeta `android/` no se sube: cada quien la genera con los pasos de [dependencias.md](dependencias.md), incluido el permiso de cámara. Falta acordarlo con el equipo (ADR-015). Ionic sigue sin instalar |
 
 ---
@@ -183,7 +184,7 @@ Cada tarea lleva su casilla y su estado. Cada fase dice en qué estado quedó.
 
 ### Fase 10 · Superadministrador y aprobación de cuentas
 
-**Estado de la fase: Pendiente (iniciada el 2026-12-01)**: falta solo la verificación de punta a punta en el navegador · Ramas: `frontend-julian` y `backend-julian` · Decisiones: ADR-025 y ADR-026
+**Estado de la fase: Completado (2026-12-01)** · Ramas: `frontend-julian` (`ebc998a`) y `backend-julian` (`a666b99`) · Decisiones: ADR-025 y ADR-026
 
 **Problema.** Toda persona que inicia sesión con Microsoft queda como userEstandar, sea o no estudiante, y para darle otro rol hay que cambiarlo a mano en la base de datos.
 
@@ -224,9 +225,63 @@ Cada tarea lleva su casilla y su estado. Cada fase dice en qué estado quedó.
 - [x] Acceso `/super-admin/acceso` con recuperación de contraseña — **Completado** (2026-12-01): `superadmin-login`; revisado en el navegador a 375 px y en computador
 - [x] Panel `/super-admin`: lista, búsqueda, filtros y asignación de rol con confirmación — **Completado** (2026-12-01): `superadmin-dashboard` y `SuperadminUsersService`; el buscador del header también filtra
 - [x] Pruebas de rutas, guards y pantallas nuevas — **Completado** (2026-12-01): 22 pruebas nuevas, 186 en total
-- [ ] Verificar en el navegador el flujo completo — Pendiente: lo hace Julian al configurar `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD` en su backend (crear el superadmin, entrar con una cuenta nueva, asignarle un rol y comprobar que entra)
+- [x] Verificar en el navegador el flujo completo — **Completado** (2026-12-01): Julian creó el superadmin con su `.env`, entró con una cuenta nueva y el superadmin le asignó el rol correctamente
 
 **Fuera de esta versión:** activar y desactivar usuarios desde el panel, historial de cambios de rol, aviso por correo al usuario aprobado y cambiar la contraseña con la sesión abierta.
+
+**Preguntas resueltas con Julian (2026-12-01).**
+
+- *¿El superadmin solo puede tener correo de la universidad?* Sí: `ensureSuperadmin` no crea la cuenta con otro dominio, `POST /users` responde 403 al iniciar sesión y el frontend la rechaza (`assertAllowedAccount`). El dominio está escrito en el código (PEN-029, punto 7).
+- *¿El correo del superadmin puede registrarse también como usuario?* No: Firebase permite una cuenta por correo, el correo es único en la base de datos y nadie puede cambiar el rol 4. Si ese correo ya había entrado con Microsoft, es la misma cuenta, convertida en superadmin: por eso conviene un buzón dedicado.
+
+### Fase 11 · Contenedores y despliegue continuo (`uniparking-deploy`)
+
+**Estado de la fase: Pendiente (iniciada el 2026-12-01)** · Repositorio: `uniparking-deploy` (de Julian) · Decisión: ADR-027 · Base: lo aprendido en el proyecto de la materia de despliegues continuos (`docker-ci-cd`)
+
+**Especificación acordada con Julian (2026-12-01).**
+
+- Un **repositorio nuevo, `uniparking-deploy`**, clonado en el PC de Julian. Tiene el `docker-compose.yml`, los `Dockerfile`, las plantillas de Nginx, los workflows y un `.env.example`. El `.env` real **no se sube**.
+- Los repositorios del frontend y del backend **no se tocan**: los workflows de `uniparking-deploy` descargan su código y construyen las imágenes. Desde el 2026-12-05 solo usan las ramas de despliegue `frontend-deploy` y `backend-deploy` (ADR-028); antes, `frontend-julian` y `backend-julian`.
+- Cuatro servicios:
+  - `postgres`: PostgreSQL 18, sin puerto publicado.
+  - `backend`: Express, sin puerto publicado.
+  - `frontend`: Nginx sirve Angular y reenvía `/api/` al backend. Publica `FRONTEND_PORT`.
+  - `health-proxy`: proxy inverso que publica `HEALTH_PROXY_PORT`. Reenvía **solo `GET /health`** al backend por la red `frontend_net` y responde 404 a cualquier otra ruta.
+- **Ningún servicio usa su puerto estándar, y el puerto publicado es distinto del interno** (pedido de Julian el 2026-12-02: es buena práctica, lo pidió la docente y se mostrará en la presentación; igual que `8081:80` en la práctica de la materia). Todos se cambian en `.env`:
+
+  | Servicio | Publicado en el equipo | Interno en el contenedor | Reemplaza a |
+  | --- | --- | --- | --- |
+  | Nginx del frontend | `FRONTEND_PORT` = 8461 | `FRONTEND_INTERNAL_PORT` = 8361 | 80 |
+  | Proxy de salud | `HEALTH_PROXY_PORT` = 8462 | `HEALTH_PROXY_INTERNAL_PORT` = 8362 | 80 |
+  | Backend (Express) | — | `BACKEND_PORT` = 4521 | 3000 |
+  | PostgreSQL | — | `DB_PORT` = 5643 (`PGPORT`) | 5432 |
+- Dos redes: `frontend_net` (proxy, frontend y backend) y `backend_net`, interna (backend y postgres).
+- Firebase: el proyecto de Julian, `uniparking-ue`.
+- Imágenes en Docker Hub: `jbejarano10/uniparking-backend` y `jbejarano10/uniparking-frontend`, con la etiqueta `latest` y la del commit del código.
+- Despliegue con el runner de GitHub Actions instalado en el PC de Julian (Windows, `shell: powershell`), sobre la carpeta local del repositorio.
+
+#### 11.1 · Archivos del repositorio
+
+- [x] `docker-compose.yml`, `.env.example`, `.gitignore` y `README.md` — **Completado** (2026-12-01)
+- [x] `backend/Dockerfile`: compila TypeScript en una etapa y corre solo con las dependencias de producción — **Completado** (2026-12-01)
+- [x] `frontend/Dockerfile`: pruebas, compilación de Angular y Nginx; la dirección del backend queda como `/api` — **Completado** (2026-12-01)
+- [x] `health-proxy/default.conf.template`: solo `GET /health` — **Completado** (2026-12-01)
+- [x] Workflows `backend.yml` y `frontend.yml`: imagen, Docker Hub, despliegue y comprobación de `/health` — **Completado** (2026-12-01)
+- [x] Verificación local: las dos imágenes se construyen, las 186 pruebas pasan dentro de Docker y los dos Nginx responden lo esperado contra un backend de prueba — **Completado** (2026-12-01)
+- [x] Puertos no estándar, configurables en `.env`, con el publicado distinto del interno — **Completado** (2026-12-02). Verificado con el compose completo (backend de prueba): PostgreSQL en 5643, backend en 4521, app `8461:8361`, `/health` `8462:8362`; ni los internos ni los estándar quedan publicados
+- [x] `.gitattributes` con `eol=lf`: los archivos que leen los contenedores no pasan a CRLF en Windows — **Completado** (2026-12-02)
+
+#### 11.2 · Puesta en marcha (la hace Julian)
+
+- [x] Crear el repositorio en GitHub y subir los archivos — **Completado** (2026-12-02): `55e7209`. También existen en Docker Hub `jbejarano10/uniparking-backend` y `jbejarano10/uniparking-frontend` (públicos, vacíos)
+- [x] Crear el `.env` desde `.env.example` — **Completado** (2026-12-02)
+- [x] Secrets `DOCKER_USERNAME` y `DOCKER_TOKEN`, y la variable `DEPLOY_DIR` — **Completado** (2026-12-02)
+- [x] Registrar un runner para `uniparking-deploy` — **Completado** (2026-12-02): servicio `actions.runner.JulianBejaranoEducate-uniparking-deploy.ASUS` en `C:\actions-runner-uniparking-deploy`, con la cuenta `.\loqin`
+- [x] Primer despliegue desde GitHub Actions y comprobación de `/health` — **Completado** (2026-12-05): los dos workflows publicaron las imágenes y desplegaron. El del frontend falló la primera vez porque se agregaron comentarios entre las líneas de un comando `docker build` partido con `\`; se corrigió dejándolo en una línea (`b13f414`). Verificado: la app en `localhost:8461` y `localhost:8462/health` responde `ok`. El equipo también lo probó en el computador de Nicolás
+- [x] Ramas de despliegue `frontend-deploy` y `backend-deploy` (ADR-028) — **Completado** (2026-12-05): Julian creó las dos ramas y subió los workflows (`213b0fd`); los dos corrieron en verde
+- [ ] Workflows simplificados al estilo de la clase — Pendiente (2026-12-09): archivos listos, falta subirlos y ver los dos workflows en verde. Quedan: descargar código, construir, `nginx -t` (frontend), login, publicar `latest` y `docker compose pull` + `up -d`. Se quitaron las pruebas de Vitest, la etiqueta del commit, el resumen, las comprobaciones de la carpeta, de `/health` y de la app, y la elección de rama en «Run workflow»
+
+**Fuera de esta versión:** migraciones para `NODE_ENV=production` (PEN-035), disparar el despliegue al hacer push en los repositorios del código (PEN-036), HTTPS y despliegue en un servidor.
 
 ### Después
 
@@ -443,7 +498,9 @@ Tipos: **COR** corrección (algo funciona mal) · **MEJ** mejora · **PEN** pend
 | PEN-031 | Media | Administración | Faltan en la administración: dar de baja un usuario (`DELETE /users/:id`) y marcar una incidencia como resuelta. Cambiar el rol de una cuenta ya no es de la administración: pasa al superadministrador (ADR-026, Fase 10). | Sin iniciar |
 | PEN-033 | Alta | Documentación | El commit `65d782a` («Ajustes menores para app movil», 2026-09-29) borró este documento y el `README.md` de Angular; por eso no estaba en `frontend-integracion`. | **Completado** (2026-12-01): se restauró desde `202b438`, con las últimas actualizaciones de Juan José. El `README.md` era la plantilla por defecto de Angular y no se recupera |
 | PEN-034 | Alta | Pruebas | Al traer el fork de Camilo (`a0b7568`) fallaban 6 pruebas: 2 del login, porque `DEMO_MODE = true` muestra los accesos de demostración, y 4 de rutas, porque usan un `HttpClient` real contra `environment.apiUrl`: con la dirección de Render vencen por tiempo y con una local pasan. Ninguna prueba debe depender de la red ni de la configuración local. | **Completado** (2026-12-01): el login recibe el modo demostración por el token `DEMO_ACCESS` y las pruebas de rutas usan `provideOfflineHttp()`, que falla al instante sin salir a la red. 164 de 164 pruebas pasan con la dirección local y con la de Render |
-| PEN-035 | Media | Backend | La fecha de registro (`created_at_user`) y el rol 0 los crea `synchronize` en desarrollo y el seed en cada arranque, pero con `NODE_ENV=production` el esquema no se toca solo: antes de desplegar la Fase 10 hay que agregar la columna con una migración. | Sin iniciar |
+| PEN-035 | Media | Backend | La fecha de registro (`created_at_user`) y el rol 0 los crea `synchronize` en desarrollo y el seed en cada arranque, pero con `NODE_ENV=production` el esquema no se toca solo: antes de desplegar la Fase 10 hay que agregar la columna con una migración. Por eso el stack de Docker (Fase 11) corre con `NODE_ENV=development` mientras no haya migraciones. | Sin iniciar |
+| PEN-036 | Media | Despliegue | Un push a `frontend-julian` o `backend-julian` no dispara los workflows de `uniparking-deploy`: GitHub solo dispara los de su mismo repositorio. Hoy se lanzan a mano («Run workflow») o con un push a `uniparking-deploy`. Para automatizarlo, cada repositorio del código necesitaría un workflow que avise con `repository_dispatch` y un token con permiso sobre `uniparking-deploy`. | Por decidir |
+| PEN-037 | Media | Despliegue | Desde `ebc998a`, `frontend-julian` tiene subida la configuración de Firebase de `uniparking-ue` (el proyecto de Julian) y `apiUrl: 'http://localhost:3000'`. El stack de Docker usa esa configuración a propósito (ADR-027). Pero si `frontend-julian` se une a `frontend-integracion`, el workflow de Hosting publicaría en `uniparking-dev` una app que inicia sesión contra `uniparking-ue`: antes de ese Pull Request hay que acordar qué proyecto de Firebase queda en el código compartido. | Por decidir |
 | PEN-032 | Baja | Backend | `GET /parkingZone` responde 201 (Created) en lugar de 200; el frontend lo acepta igual, pero no es el código correcto para una consulta. | Por decidir (backend) |
 | PEN-020 | Baja | Seguridad | En «Dentro ahora», un vehículo institucional no tenía hora de ingreso real (el backend solo guardaba `is_authorized`), así que el orden por hora lo dejaba al final. Con los registros de acceso (ADR-021) cada ingreso tiene su hora: se resuelve al reconstruir «Dentro ahora» sobre ellos (PEN-021). | **Completado** (2026-09-27): «Dentro ahora» ordena por la hora real de ingreso de todos |
 | MEJ-001 | Media | Estilos | Bootstrap está importado en `styles.css`, pero ninguna vista usa sus clases (revisado de nuevo el 2026-09-28): solo aplica su hoja base. Sus 252 kB son los que dejan el paquete inicial en 555 kB (límite de 500 kB), y sus clases chocan con `.card`, `.table` y `.btn`. Quitarlo pide revisar a ojo todas las pantallas. Conviene decidirlo antes de evaluar Ionic (ADR-015). | Por decidir |
@@ -486,6 +543,8 @@ Formato ADR ligero: contexto, decisión, alternativas y consecuencias. Estados p
 | ADR-024 | 2026-09-28 | Integración de las ramas: sin modo demostración, inicio de sesión real y servicios por módulo del backend | Reemplazado en parte por ADR-025 (modo demostración) y ADR-026 (rol de las cuentas nuevas) |
 | ADR-025 | 2026-12-01 | El modo demostración vuelve como opción local, apagado y sin contraseña en el código compartido | Aceptado |
 | ADR-026 | 2026-12-01 | Superadministrador único y cuentas nuevas en revisión | Aceptado |
+| ADR-027 | 2026-12-01 | Contenedores y despliegue desde un repositorio propio (`uniparking-deploy`), con el backend sin puertos y un proxy que solo expone `/health` | Aceptado; las ramas que construye las reemplaza ADR-028 |
+| ADR-028 | 2026-12-05 | Ramas exclusivas de despliegue: `frontend-deploy` y `backend-deploy` | Aceptado |
 
 ### ADR-001 · Marca personalizable desde un solo archivo
 
@@ -813,15 +872,80 @@ Formato ADR ligero: contexto, decisión, alternativas y consecuencias. Estados p
   - El rol nuevo llega al token cuando este se renueva: la pantalla de espera tiene «Comprobar de nuevo», que lo renueva.
   - En producción hay que migrar la columna de fecha antes de desplegar (PEN-035).
 
+### ADR-027 · Contenedores y despliegue desde un repositorio propio (`uniparking-deploy`), con el backend sin puertos y un proxy que solo expone `/health`
+
+- **Estado:** Aceptado · **Fecha:** 2026-12-01
+- **Contexto:** el proyecto debe correr en contenedores con despliegue continuo, como en la materia de despliegues continuos. El frontend y el backend viven en repositorios distintos, y el del backend es de Camilo. Se pidió un proxy inverso de Nginx que sea la única puerta al backend y que solo deje pasar `GET /health`.
+- **Decisión:**
+  - **Repositorio aparte, `uniparking-deploy`**, con todo lo de contenedores y los workflows. Los repositorios del código no cambian: el workflow descarga el código de la rama indicada (`frontend-julian`, `backend-julian`) y usa los `Dockerfile` de `uniparking-deploy`. Así no hacen falta permisos de administrador en el repositorio de Camilo.
+  - **El backend no publica puertos.** Solo lo alcanzan, por la red `frontend_net`, el proxy de salud y el Nginx del frontend. PostgreSQL vive en `backend_net`, una red interna: sin puertos y sin salida a internet.
+  - **El proxy de salud** (`health-proxy`) es la imagen oficial de Nginx con una plantilla: publica `HEALTH_PROXY_PORT`, reenvía `GET /health` y responde 404 a todo lo demás.
+  - **El frontend también publica un puerto** (`FRONTEND_PORT`): sin él nadie podría usar la aplicación. Su Nginx sirve Angular y reenvía `/api/` al backend; por eso la imagen se compila con `apiUrl: '/api'`.
+  - **Los dos Nginx buscan el backend en cada petición** (`resolver 127.0.0.11`), no solo al arrancar. Así no se caen si el backend todavía no está listo, y siguen funcionando cuando el despliegue recrea el backend con otra IP.
+  - **Firebase: `uniparking-ue`**, la configuración que ya está en `frontend-julian` (PEN-037).
+  - **Imágenes multietapa:** se compilan dentro de Docker, así el resultado no depende del equipo. Las pruebas del frontend corren en una etapa propia, que el workflow ejecuta antes de publicar.
+  - **Despliegue:** la imagen se construye en `ubuntu-latest` y se sube a Docker Hub con la etiqueta `latest` y la del commit. Luego el runner del PC de Julian hace `docker compose pull` y `up` en la carpeta local (`DEPLOY_DIR`) y comprueba `/health` a través del proxy.
+- **Alternativas descartadas:**
+  - Poner el Compose y los workflows en el repositorio del frontend o del backend: mezcla el despliegue con el código, y en el backend exige permisos de Camilo.
+  - Publicar solo el proxy de salud: la aplicación quedaría inaccesible.
+  - Que el Nginx resuelva el backend solo al arrancar: falla si el backend no está listo y, tras un despliegue del backend, puede seguir apuntando a la IP vieja.
+  - Generar la configuración de Firebase en el workflow desde secrets: Julian prefirió usar la que ya funciona con `uniparking-ue`.
+- **Consecuencias:**
+  - Un push en los repositorios del código no despliega solo: se lanza el workflow a mano (PEN-036).
+  - Mientras no haya migraciones, el backend del stack corre con `NODE_ENV=development` para que TypeORM cree las tablas (PEN-035).
+  - El runner actual está registrado en `docker-ci-cd`: `uniparking-deploy` necesita el suyo.
+  - La base del contenedor empieza vacía: las cuentas que ya existen en Firebase entran como «en revisión» hasta que el superadmin les asigna un rol.
+
+### ADR-028 · Ramas exclusivas de despliegue: `frontend-deploy` y `backend-deploy`
+
+- **Estado:** Aceptado; reemplaza en ADR-027 las ramas que se construyen · **Fecha:** 2026-12-05
+- **Contexto:** los workflows de `uniparking-deploy` construían `frontend-julian` y `backend-julian`, las ramas personales de Julian, donde se programa a diario. El equipo quiere que lo que se integra, entrega y despliega salga de ramas dedicadas.
+- **Decisión:**
+  - `frontend-deploy` (en `frontend-parking`) y `backend-deploy` (en `Backend_Uni-Parking`) son las únicas ramas que construyen los workflows (valor por defecto del campo «ref» de «Run workflow»).
+  - Nadie programa en ellas: los cambios llegan con un Pull Request desde las ramas de trabajo. Así, lo desplegado es siempre algo revisado.
+  - Se crean a partir de `frontend-julian` (`ebc998a`) y `backend-julian` (`a666b99`), lo que hoy está desplegado.
+- **Alternativas descartadas:** seguir con las ramas personales (se desplegaría trabajo a medias); usar `main`/`master` (en el frontend, la rama del equipo es `frontend-integracion`, y su workflow de Hosting publica en `uniparking-dev`, PEN-037).
+- **Consecuencias:**
+  - Desplegar es: Pull Request a la rama de despliegue → merge → «Run workflow» (PEN-036 sigue: el push no lo lanza solo).
+  - Conviene proteger las dos ramas en GitHub (Settings → Branches) para que solo se cambien por Pull Request.
+  - En el backend, crear la rama requiere permiso de escritura en el repositorio de Camilo (Julian ya lo tiene: sube `backend-julian`).
+
 ---
 
 ## 7. Bitácora de cambios
 
 Basada en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/): lo más reciente va arriba, las fechas en formato AAAA-MM-DD y los cambios se agrupan en **Agregado**, **Cambiado**, **Corregido**, **Eliminado** y **Seguridad**. Lo que aún no está en `main` va en **Sin publicar**.
 
+### [Sin publicar] · Fase 11 · repositorio `uniparking-deploy`
+
+#### Agregado
+
+- 2026-12-01 · Repositorio `uniparking-deploy` (ADR-027):
+  - `docker-compose.yml` con `postgres`, `backend`, `frontend` y `health-proxy`; redes `frontend_net` y `backend_net` (interna).
+  - `Dockerfile` multietapa del backend y del frontend (con etapa de pruebas).
+  - Plantillas de Nginx: el frontend reenvía `/api/` y el proxy de salud solo `GET /health`.
+  - Workflows `backend.yml` y `frontend.yml`: Docker Hub, despliegue con el runner y comprobación de `/health`.
+  - `.env.example` y `README.md`.
+- 2026-12-02 · Puertos no estándar, configurables en `.env`, con el publicado distinto del interno: app `8461:8361`, `/health` `8462:8362`, backend 4521 y PostgreSQL 5643 (sin publicar). `.gitattributes` con `eol=lf`.
+- 2026-12-02 · Julian publicó el repositorio en GitHub (`55e7209`) y la corrección de puertos (`082954f`), ambos con `[skip ci]`.
+- 2026-12-05 · Primer despliegue completo con GitHub Actions (`f1c1162`, `b13f414`). El equipo agregó comentarios en los `.yml`.
+
+#### Corregido
+
+- 2026-12-05 · El workflow del frontend fallaba: había comentarios entre las líneas de `docker build` partidas con `\`, y un `#` después de `\` corta el comando. Ahora va en una línea (`b13f414`).
+
+#### Cambiado
+
+- 2026-12-05 · Los workflows construyen `frontend-deploy` y `backend-deploy` en lugar de las ramas personales (ADR-028).
+- 2026-12-09 · Workflows simplificados al estilo de la clase: la rama de despliegue va fija en el checkout (sin `inputs` ni `env`), la imagen solo se publica como `latest` y el despliegue es `docker compose pull` + `up -d`. El backend también levanta `health-proxy`.
+
+#### Eliminado
+
+- 2026-12-09 · De los workflows: pruebas de Vitest, etiqueta con el commit, resumen y comprobaciones (carpeta de despliegue, `--wait`, `/health` y la app). La etapa `test` sigue en el `Dockerfile`, pero ya no se ejecuta.
+
 ### [Sin publicar] · Fase 10 · ramas `frontend-julian` y `backend-julian`
 
-Desde el 2026-11-30 `frontend-julian` está en `a0b7568` (fork de Camilo) y `backend-julian` tiene los mismos archivos que `master` (`0997fa7`). Todo lo de abajo va sin commit, para revisión de Julian.
+Desde el 2026-11-30 `frontend-julian` está en `a0b7568` (fork de Camilo) y `backend-julian` tiene los mismos archivos que `master` (`0997fa7`). Lo de abajo lo subió Julian el 2026-12-01 en `ebc998a` (frontend) y `a666b99` (backend).
 
 #### Agregado
 
