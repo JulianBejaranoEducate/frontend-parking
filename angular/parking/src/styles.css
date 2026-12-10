@@ -34,9 +34,9 @@
   --brand-warning-soft: rgb(154 91 0 / 12%);
 
   --brand-background: #ffffff;
-  --brand-surface: #ffffff;
+  --brand-surface: #222222;
   --brand-text: #1a2340;
-  --brand-text-muted: #4a5878;
+  --brand-text-muted: #000000;
   --brand-border: #e2e7f0;
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
